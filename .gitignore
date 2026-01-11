@@ -1,0 +1,39 @@
+# Ignore environment files that may contain secrets
+.env
+.env.*.local
+.env.local
+
+# Kubernetes / Helm secret manifests
+secrets.yaml
+secrets.yml
+secret-*.yaml
+*-secret.yaml
+
+# Common credential files
+aws-credentials
+aws-credentials.json
+credentials
+credentials.json
+
+# Private keys and certificates
+*.key
+*.pem
+*.p12
+*.jks
+
+# Kube config / local cluster files
+*.kubeconfig
+.kube/
+
+# SSH keys
+id_rsa
+id_rsa.pub
+id_*
+
+# Terraform state / vars
+*.tfstate
+*.tfvars
+
+# Editor / OS
+.DS_Store
+.vscode/

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: "{{LB_SERVICE_NAME}}"
+  namespace: "{{NAMESPACE}}"
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: "{{IP}}"
+spec:
+  ports:
+  - port: 80
+    name: "80"
+    targetPort: 80
+  selector:
+    app.kubernetes.io/component: "app"
+    app.kubernetes.io/instance: "{{HELM_RELEASE}}"
+    app.kubernetes.io/name: "nextcloud"
+  type: LoadBalancer
+

@@ -1,0 +1,125 @@
+image:
+  repository: nextcloud
+  flavor: apache
+  tag: 31.0.8-apache # or more recent apache version from https://hub.docker.com/_/nextcloud
+livenessProbe:
+  enabled: true
+  initialDelaySeconds: 120
+  periodSeconds: 30
+  failureThreshold: 10 
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 120
+  periodSeconds: 30
+  failureThreshold: 10 
+resources:
+  requests:
+    memory: "2Gi"
+    cpu: "2"
+  limits:
+    memory: "4Gi"
+    cpu: "4"
+redis:
+  enabled: false
+internalDatabase:
+  enabled: false
+externalDatabase:
+  enabled: true
+  type: postgresql
+  host: "{{HOST:5432}}"
+  user: "{{USER}}"
+  database: "{{DATABASE_NAME}}"
+  existingSecret:
+    secretName: "{{PG_SECRET_NAME}}"
+    usernameKey: LOGIN
+    passwordKey: PASSWORD
+    hostKey: HOST
+    databaseKey: DATABASE_NAME        
+mariadb:
+  enabled: false
+nextcloud:
+  configs:
+    servername.conf: |
+      ServerName "{{SERVER_URL}}"
+    trusted.config.php: |-
+      <?php
+      $CONFIG = array(
+        'trusted_domains' => array(
+          '"{{SERVER_URL}}"',
+        ),
+        'trusted_proxies' => array(
+          '10.0.0.0/24',
+        ),
+      );
+    externalredis.config.php: |-
+      <?php
+      $CONFIG = array (
+        'memcache.distributed' => '\\OC\\Memcache\\Redis',
+        'memcache.locking' => '\\OC\\Memcache\\Redis',
+        'redis' =>
+        array (
+          'host' => 'redis-master.redis',
+          'port' => 6379,
+        )
+      );
+    httpsoverwrite.config.php: |-
+      <?php
+      $CONFIG = array (
+        'overwritehost' => '"{{SERVER_URL}}"',
+        'overwriteprotocol' => 'https',
+        'overwrite.cli.url' => 'https://"{{SERVER_URL}}"'
+      );
+    previews.config.php: |-
+      <?php
+      $CONFIG = array (
+        'enable_previews' => true,
+        'enabledPreviewProviders' => array (
+          'OC\Preview\Movie',
+          'OC\Preview\PNG',
+          'OC\Preview\JPEG',
+          'OC\Preview\GIF',
+          'OC\Preview\BMP',
+          'OC\Preview\XBitmap',
+          'OC\Preview\MP3',
+          'OC\Preview\MP4',
+          'OC\Preview\TXT',
+          'OC\Preview\MarkDown',
+          'OC\Preview\PDF'
+        ),
+      );
+  phpConfigs:
+    zz-memory_limit.ini: |-
+      memory_limit=2G
+  extraEnv:
+    - name: PHP_MEMORY_LIMIT
+      value: 2G 
+    - name: PHP_UPLOAD_LIMIT
+      value: 5G
+  password: '"{{INITIAL-ADMIN-PASSWORD}}"'
+  host: "{{SERVER_URL}}"
+  trustedDomains: ['192.168.1.*'] # usually the network that Home Internet Routers provide
+  objectStore:
+    s3:
+      enabled: true
+      ssl: true
+      port: 443 
+      bucket: "{{BUCKET_NAME}}"
+      host: '' # must be empty, then default public S3 endpoints will be used
+      region: "{{REGION}}"
+      storageClass: STANDARD
+      existingSecret: "{{S3_BUCKET_SECRET_NAME}}"
+      secretKeys:
+        host: HOST
+        accessKey: ACCESS_KEY_ID
+        secretKey: SECRET_ACCESS_KEY
+        bucket: BUCKET
+persistence:
+  enabled: true
+  storageClass: "{{STORAGE_CLASS}}" # for example: rook-cephfs
+  accessMode: ReadWriteOnce
+  nextcloudData:
+    enabled: false
+metrics:
+  enabled: true
+cronjob:
+  enabled: false # change to true, once your startup and configuration is complete
